@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AXOFT — Vendor Intelligence</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a href="index.html" class="header-logo">AXOFT</a>
+  <span class="header-subtitle">Vendor Intelligence</span>
+  <nav class="header-nav">
+    <a href="index.html" class="nav-link">Новый анализ</a>
+  </nav>
+</header>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Отправляем данные в n8n...</div>
+</div>
+
+<main class="page-container">
+  <h1 class="page-title">Карточка вендора</h1>
+  <p class="page-subtitle">Заполните форму — система автоматически соберёт данные и сформирует таблицу фактов для проверки</p>
+
+  <div class="alert alert-error" id="globalError"></div>
+
+  <form id="vendorForm">
+
+    <!-- БЛОК 1: Идентификация -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">1</span>
+        <span class="section-title">Идентификация</span>
+      </div>
+      <div class="section-body">
+
+        <div class="field-group">
+          <label class="field-label field-required" for="brand">Бренд</label>
+          <div class="field-hint">Коммерческое название на рынке</div>
+          <input type="text" id="brand" name="brand" required placeholder="Например: TechSoft">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="legal_name">Юридическое лицо</label>
+          <div class="field-hint">ООО / АО / ПАО + название</div>
+          <input type="text" id="legal_name" name="legal_name" placeholder="Например: ООО «ТехСофт»">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label field-required" for="inn">ИНН</label>
+          <div class="field-with-action">
+            <input type="text" id="inn" name="inn" required pattern="[0-9]{10,12}" placeholder="10 или 12 цифр" maxlength="12">
+            <button type="button" class="btn-inline" id="btnCheckInn" style="display:none" onclick="checkInn()">Проверить ИНН →</button>
+          </div>
+          <div class="field-info" id="innInfo"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="site">Сайт</label>
+          <div class="field-with-action">
+            <input type="url" id="site" name="site" placeholder="https://example.ru">
+            <button type="button" class="btn-inline" id="btnCheckSite" style="display:none" onclick="checkSite()">Проверить сайт</button>
+          </div>
+          <div class="field-info" id="siteInfo"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="links">Ссылки</label>
+          <div class="field-hint">LinkedIn, TAdviser, CNews (через запятую)</div>
+          <input type="text" id="links" name="links" placeholder="https://linkedin.com/company/..., https://tadviser.ru/...">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- БЛОК 2: Продукт -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">2</span>
+        <span class="section-title">Продукт</span>
+      </div>
+      <div class="section-body">
+
+        <div class="field-group">
+          <label class="field-label" for="key_product">Ключевой продукт из анкеты</label>
+          <textarea id="key_product" name="key_product" rows="2" placeholder="Краткое описание основного продукта..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="utp">УТП — уникальное торговое предложение</label>
+          <textarea id="utp" name="utp" rows="2" placeholder="Чем отличается от конкурентов..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="product_line">Продуктовая линейка</label>
+          <textarea id="product_line" name="product_line" rows="2" placeholder="Список продуктов и решений..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="target_clients">Целевые клиенты</label>
+          <input type="text" id="target_clients" name="target_clients" placeholder="Например: Enterprise, госсектор, банки">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- БЛОК 3: Организация -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">3</span>
+        <span class="section-title">Организация</span>
+      </div>
+      <div class="section-body">
+
+        <div class="field-group">
+          <label class="field-label" for="headcount">Штат</label>
+          <input type="number" id="headcount" name="headcount" min="1" placeholder="Количество сотрудников">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="company_structure">Структура компании</label>
+          <select id="company_structure" name="company_structure">
+            <option value="">— не выбрано —</option>
+            <option value="independent">Самостоятельная компания</option>
+            <option value="subsidiary">Дочерняя компания</option>
+            <option value="parent">Материнская компания</option>
+            <option value="holding">Холдинг</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="group_name">Принадлежность к группе компаний</label>
+          <div class="field-hint">Название группы, если известно</div>
+          <input type="text" id="group_name" name="group_name" placeholder="Например: Группа «Ростехнологии»">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="related_brands">Связанные бренды</label>
+          <input type="text" id="related_brands" name="related_brands" placeholder="Через запятую">
+        </div>
+
+      </div>
+    </div>
+
+    <!-- БЛОК 4: Финансы -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">4</span>
+        <span class="section-title">Финансовые показатели</span>
+      </div>
+      <div class="section-body">
+
+        <table class="finance-table" id="financeTable">
+          <thead>
+            <tr>
+              <th style="width:100px">Год</th>
+              <th>Выручка (млн руб)</th>
+              <th>Прибыль (млн руб)</th>
+              <th>Источник данных</th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="financeRows"></tbody>
+        </table>
+
+        <button type="button" class="btn-add-row" onclick="addFinanceRow()">
+          + Добавить год
+        </button>
+
+      </div>
+    </div>
+
+    <!-- БЛОК 5: Коммерция -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">5</span>
+        <span class="section-title">Коммерческая активность</span>
+      </div>
+      <div class="section-body">
+
+        <div class="field-group">
+          <label class="field-label" for="partners">Партнёры</label>
+          <textarea id="partners" name="partners" rows="2" placeholder="Список партнёров, через запятую или с новой строки..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="distributors">Дистрибьюторы</label>
+          <textarea id="distributors" name="distributors" rows="2" placeholder="Список дистрибьюторов..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="clients">Клиенты</label>
+          <textarea id="clients" name="clients" rows="2" placeholder="Ключевые клиенты..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cases">Кейсы</label>
+          <textarea id="cases" name="cases" rows="2" placeholder="Реализованные проекты, внедрения..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="geography">География работы</label>
+          <input type="text" id="geography" name="geography" placeholder="Например: Россия, СНГ, Москва и регионы">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="sales_model">Модель продаж</label>
+          <select id="sales_model" name="sales_model">
+            <option value="">— не выбрано —</option>
+            <option value="direct">Direct</option>
+            <option value="partners">Through partners</option>
+            <option value="hybrid">Hybrid</option>
+          </select>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- БЛОК 6: Комментарий аналитика -->
+    <div class="form-section">
+      <div class="section-header">
+        <span class="section-number">6</span>
+        <span class="section-title">Комментарий аналитика</span>
+      </div>
+      <div class="section-body">
+
+        <div class="field-group">
+          <label class="field-label" for="priority_facts">Что считать приоритетным фактом</label>
+          <textarea id="priority_facts" name="priority_facts" rows="3" placeholder="Укажите, на что в первую очередь обратить внимание при анализе..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="check_separately">Что проверить отдельно</label>
+          <textarea id="check_separately" name="check_separately" rows="3" placeholder="Что вызывает сомнения или требует дополнительной проверки..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="checkbox-group" for="is_priority">
+            <input type="checkbox" id="is_priority" name="is_priority">
+            <span class="checkbox-label">Отметить как приоритетного вендора</span>
+          </label>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-submit" id="submitBtn">Запустить анализ →</button>
+    </div>
+
+  </form>
+
+  <!-- Блок успеха -->
+  <div class="success-block" id="successBlock">
+    <div class="success-icon">✓</div>
+    <div class="success-title">Анализ запущен!</div>
+    <div class="success-id" id="successId"></div>
+    <p style="color: var(--text-muted); font-size:14px; margin-bottom:20px;">
+      Система собирает данные из открытых источников и формирует таблицу фактов.<br>
+      Это обычно занимает 1–3 минуты.
+    </p>
+    <a href="#" class="btn-primary" id="reviewLink">Открыть страницу проверки фактов →</a>
+  </div>
+
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

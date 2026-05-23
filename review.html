@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AXOFT — Проверка фактов</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a href="index.html" class="header-logo">AXOFT</a>
+  <span class="header-subtitle">Vendor Intelligence</span>
+  <nav class="header-nav">
+    <a href="index.html" class="nav-link">← Новый анализ</a>
+  </nav>
+</header>
+
+<main class="page-container">
+
+  <div class="review-header">
+    <div>
+      <h1 class="page-title" id="reviewTitle">Проверка фактов</h1>
+      <p class="page-subtitle" id="reviewSubtitle" style="margin-bottom:0">Загрузка данных...</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="status-badge status-processing" id="statusBadge">
+        <span class="status-dot"></span>
+        <span id="statusText">Загрузка</span>
+      </span>
+      <button class="btn-inline" onclick="loadData()" id="refreshBtn">↻ Обновить</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" id="pageError" style="display:none"></div>
+  <div class="alert alert-success" id="pageSuccess" style="display:none"></div>
+
+  <!-- Состояние: нет analysis_id -->
+  <div class="state-box" id="noIdBox" style="display:none">
+    <div class="state-icon">⚠</div>
+    <div class="state-title">ID анализа не указан</div>
+    <div class="state-desc">Перейдите на эту страницу через ссылку из формы аналитика.<br>
+    Или добавьте параметр <code>?analysis_id=...</code> в URL.</div>
+  </div>
+
+  <!-- Состояние: обработка -->
+  <div class="processing-card" id="processingBox" style="display:none">
+    <div class="processing-spinner"></div>
+    <div class="state-title" style="margin-bottom:8px">Анализ в процессе</div>
+    <div class="state-desc">Система собирает данные. Обновление автоматически каждые 10 секунд.</div>
+    <ul class="steps-list">
+      <li class="done">Данные формы получены</li>
+      <li class="active">Проверка ИНН в ЕГРЮЛ (DataNewton)</li>
+      <li>Формирование таблицы фактов (Claude AI)</li>
+      <li>Ожидание подтверждения аналитика</li>
+    </ul>
+  </div>
+
+  <!-- Основной контент: факты -->
+  <div id="mainContent" style="display:none">
+
+    <!-- Executive Summary (после генерации отчёта) -->
+    <div id="executiveSummaryBlock" style="display:none; margin-bottom:20px;">
+      <div class="form-section">
+        <div class="section-header">
+          <span class="section-number">★</span>
+          <span class="section-title">Executive Summary</span>
+        </div>
+        <div class="section-body">
+          <p id="executiveSummaryText" style="line-height:1.7; font-size:14px;"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Скоринг (после генерации отчёта) -->
+    <div id="scoringBlock" style="display:none; margin-bottom:20px;">
+      <div class="form-section">
+        <div class="section-header">
+          <span class="section-number">◎</span>
+          <span class="section-title">Скоринг вендора</span>
+        </div>
+        <div class="section-body scoring-card" style="border:none;padding:0">
+          <div style="text-align:center; padding:16px 0 20px">
+            <div class="score-total" id="scoreTotalNum">—</div>
+            <div class="score-label">Итоговый балл из 100</div>
+          </div>
+          <div id="scoringBreakdown"></div>
+          <div id="recommendationBlock" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Таблица фактов -->
+    <div class="form-section" style="margin-bottom:20px">
+      <div class="section-header">
+        <span class="section-number">✓</span>
+        <span class="section-title">Таблица фактов</span>
+      </div>
+      <div class="section-body" style="padding:16px">
+        <div id="factsLegend" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; font-size:12px;">
+          <span class="fact-status-badge fact-status-official">Подтверждено официально</span>
+          <span class="fact-status-badge fact-status-analyst">Указано в анкете</span>
+          <span class="fact-status-badge fact-status-industry">Подтверждено отраслевым источником</span>
+          <span class="fact-status-badge fact-status-unconfirmed">Не подтверждено публично</span>
+          <span class="fact-status-badge fact-status-notfound">Не найдено</span>
+          <span class="fact-status-badge fact-status-conflict">Противоречие</span>
+          <span class="fact-status-badge fact-status-check">Требует проверки</span>
+        </div>
+        <div class="facts-container" id="factsContainer"></div>
+      </div>
+    </div>
+
+    <!-- Кнопки действий -->
+    <div id="actionsBlock" style="text-align:center; margin-bottom:32px; display:none">
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+        Проверьте и при необходимости исправьте факты, затем подтвердите для генерации отчёта.
+      </p>
+      <button class="btn-approve" id="approveBtn" onclick="approveFacts()">
+        Подтвердить факты и запустить отчёт →
+      </button>
+    </div>
+
+    <!-- Кнопка скачивания (когда готово) -->
+    <div id="downloadBlock" style="text-align:center; margin-bottom:32px; display:none">
+      <p style="color:var(--green); font-weight:600; font-size:15px; margin-bottom:12px;">
+        ✓ Отчёт сгенерирован и готов к скачиванию
+      </p>
+      <a href="#" class="btn-download" id="downloadBtn">
+        ⬇ Скачать DOCX-отчёт
+      </a>
+    </div>
+
+  </div>
+
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/review.js"></script>
+</body>
+</html>
